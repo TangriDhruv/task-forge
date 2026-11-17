@@ -66,7 +66,10 @@ def _result_dict(result: RunResult | None) -> dict | None:
     return {"status": result.status, "outputs": result.outputs, "summary": result.summary}
 
 
-def start_run(goal: str, target: str, start_path: str, username: str | None, password: str | None) -> str:
+def start_run(
+    goal: str, target: str, start_path: str, username: str | None, password: str | None,
+    ingest_downloads: bool = False,
+) -> str:
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
     output_dir = os.path.join(EVIDENCE_ROOT, f"discovery-run-{run_id}")
     os.makedirs(output_dir, exist_ok=True)
@@ -89,6 +92,8 @@ def start_run(goal: str, target: str, start_path: str, username: str | None, pas
                 output_dir=output_dir,
                 interactive=True,
                 on_bridge_ready=on_bridge_ready,
+                auto_ingest_downloads=ingest_downloads,
+                run_id=run_id,
             )
         except Exception as exc:  # noqa: BLE001 -- surface to the dashboard, don't die silently
             run.error = str(exc)
@@ -99,6 +104,11 @@ def start_run(goal: str, target: str, start_path: str, username: str | None, pas
 
 def create_app() -> Flask:
     app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024  # 20MB upload cap, enforced before S3 is touched
+
+    from cua.app.knowledge import knowledge_bp
+
+    app.register_blueprint(knowledge_bp)
 
     @app.route("/")
     def index():
@@ -127,7 +137,8 @@ def create_app() -> Flask:
         unreachable = _check_target_reachable(target)
         if unreachable:
             return unreachable, 400
-        run_id = start_run(goal, target, start_path, username, password)
+        ingest_downloads = request.form.get("ingest_downloads") == "yes"
+        run_id = start_run(goal, target, start_path, username, password, ingest_downloads=ingest_downloads)
         return Response(status=302, headers={"Location": f"/runs/{run_id}"})
 
     @app.route("/runs/<run_id>")
@@ -310,8 +321,13 @@ INDEX_PAGE = """<!doctype html>
       <input type="checkbox" name="no_login" value="yes" style="width:auto;">
       No login needed (a real public site, not one of the mock apps)
     </label>
+    <label style="display:flex; align-items:center; gap:6px; margin-top:6px;">
+      <input type="checkbox" name="ingest_downloads" value="yes" style="width:auto;">
+      Ingest any downloaded files into the knowledge base (needs docker compose up -d)
+    </label>
     <button type="submit">Run discovery</button>
   </form>
+  <p><a href="/knowledge">Knowledge base &rarr;</a> (upload files / ask questions over ingested documents)</p>
   <h3>Recent runs</h3>
   <table>{rows}</table>
 </main>

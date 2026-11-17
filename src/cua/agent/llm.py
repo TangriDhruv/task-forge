@@ -16,6 +16,16 @@ from cua.agent import usage
 
 DEFAULT_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5")
 
+
+def make_anthropic_client() -> Anthropic:
+    """Shared client construction -- a key not itself scoped to a workspace
+    needs the anthropic-workspace-id header on every request (see
+    .env.example). Used by Decider below and by cua.knowledge.query's RAG
+    answer step, so this isn't duplicated per caller."""
+    workspace_id = os.environ.get("ANTHROPIC_WORKSPACE_ID")
+    default_headers = {"anthropic-workspace-id": workspace_id} if workspace_id else None
+    return Anthropic(default_headers=default_headers)
+
 TOOLS = [
     {
         "name": "click",
@@ -170,11 +180,7 @@ class Decider:
     """Owns the conversation history for one discovery run."""
 
     def __init__(self, goal: str, model: str | None = None, max_tokens: int = 1024):
-        # A key not itself scoped to a workspace needs this header on every
-        # request (see .env.example) -- harmless to send when unset-or-N/A.
-        workspace_id = os.environ.get("ANTHROPIC_WORKSPACE_ID")
-        default_headers = {"anthropic-workspace-id": workspace_id} if workspace_id else None
-        self._client = Anthropic(default_headers=default_headers)
+        self._client = make_anthropic_client()
         self._model = model or DEFAULT_MODEL
         self._goal = goal
         self._max_tokens = max_tokens

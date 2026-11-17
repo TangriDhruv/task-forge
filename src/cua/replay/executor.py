@@ -50,6 +50,7 @@ from cua.artifact.schema import (
 # wait window. Caught alongside ActionError in the main loop.
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from cua.artifact.store import match_event
+from cua.knowledge.ingest import ingest_file
 from cua.safety.allowlist import AllowlistPolicy, AllowlistViolation
 
 _PLACEHOLDER_RE = re.compile(r"\{(\w+)\}")
@@ -251,7 +252,7 @@ def replay(
 
             if step.action_type == "repeat_for_each":
                 try:
-                    saved_files = _perform_repeat_for_each(browser, step, output_dir)
+                    saved_files = _perform_repeat_for_each(browser, step, output_dir, artifact.artifact_id)
                 except (ActionError, PlaywrightTimeoutError) as exc:
                     outcome = _check_outcomes(artifact, browser, resolved_inputs)
                     if outcome:
@@ -372,7 +373,9 @@ def _perform_action(browser: BrowserSession, locator, step: Step, inputs: dict[s
     browser.policy.check_url(browser.page.url)
 
 
-def _perform_repeat_for_each(browser: BrowserSession, step: Step, output_dir: str | None) -> list[str]:
+def _perform_repeat_for_each(
+    browser: BrowserSession, step: Step, output_dir: str | None, artifact_id: str
+) -> list[str]:
     """Resolve ``step.item_locator`` to however many elements match *right
     now* -- never a count fixed at discovery time -- and click each one.
     This is the mechanism behind "download all of them, reliably, however
@@ -405,6 +408,14 @@ def _perform_repeat_for_each(browser: BrowserSession, step: Step, output_dir: st
                 dest = os.path.join(downloads_dir, download.suggested_filename)
                 download.save_as(dest)
                 saved_files.append(os.path.join("downloads", download.suggested_filename))
+                if step.ingest_to_knowledge_base:
+                    # Only reachable when output_dir is set (downloads_dir
+                    # above), since ingestion needs a real file on disk.
+
+                    ingest_file(
+                        dest, download.suggested_filename,
+                        source={"artifact_id": artifact_id, "run": "replay", "step_id": step.step_id},
+                    )
             else:
                 saved_files.append(download.suggested_filename)
         else:

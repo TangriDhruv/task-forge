@@ -129,9 +129,15 @@ def record_usage(response, call_site: str, log_path: Path | str | None = None) -
     return record
 
 
-def summarize(log_path: Path | str = DEFAULT_USAGE_LOG) -> dict:
+def summarize(log_path: Path | str | None = None) -> dict:
     """Aggregate the cumulative ledger: overall totals, broken down by
-    model and by call_site. Used by scripts/usage_report.py."""
+    model and by call_site. Used by scripts/usage_report.py.
+
+    Resolves DEFAULT_USAGE_LOG at call time, not as a bound default --
+    same fix as record_usage's log_path, and for the same reason: a bound
+    default would ignore a test's monkeypatch of the module constant."""
+    if log_path is None:
+        log_path = DEFAULT_USAGE_LOG
     log_path = Path(log_path)
     if not log_path.exists():
         return {

@@ -15,6 +15,10 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 
 
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
 @dataclass
 class StepRecord:
     step: int
@@ -23,6 +27,11 @@ class StepRecord:
     tool_input: dict
     assistant_text: str | None = None
     action_error: str | None = None
+    # Wall-clock time this step was recorded -- previously the only
+    # timestamp anywhere in a trace was the run's single `started_at`, so
+    # "which tool, and when" couldn't actually be answered per step, only
+    # per run. Set in cua.agent.loop.record_step, not by the caller.
+    at: str = field(default_factory=_now)
     # Relative path (from the run's output dir) to a screenshot taken right
     # after this step, if one was captured — what the live viewer displays.
     screenshot: str | None = None

@@ -51,6 +51,16 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument("--max-steps", type=int, default=DEFAULT_MAX_STEPS)
+    parser.add_argument(
+        "--ingest-downloads",
+        action="store_true",
+        help=(
+            "Push any file the agent downloads mid-run into the knowledge subsystem "
+            "(S3 + chunk/embed/index, see src/cua/knowledge/) for later RAG queries. "
+            "Needs docker compose up -d (LocalStack + OpenSearch) or real AWS config; "
+            "off by default."
+        ),
+    )
     parser.add_argument("--headed", action="store_true", help="Show the browser window instead of running headless.")
     parser.add_argument(
         "--output-dir",
@@ -86,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
             headless=not args.headed,
             output_dir=output_dir,
             interactive=False,
+            auto_ingest_downloads=args.ingest_downloads,
+            run_id=os.path.basename(output_dir),
         )
     else:
         known_targets = {
@@ -102,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
             headless=not args.headed,
             output_dir=output_dir,
             interactive=False,
+            auto_ingest_downloads=args.ingest_downloads,
+            run_id=os.path.basename(output_dir),
         )
         if result.trace.routing:
             print(f"Routed to: {result.trace.routing['url']} ({result.trace.routing['reasoning']})")

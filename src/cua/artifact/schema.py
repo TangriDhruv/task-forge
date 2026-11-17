@@ -251,6 +251,11 @@ class Step:
     # A safety bound, not a correctness one: guards against a runaway page
     # (e.g. infinite scroll) rather than being how "all of them" is defined.
     max_iterations: int | None = None
+    # Opt-in, default False so every existing artifact/test is unaffected:
+    # when True (and expect_download is also True), each downloaded file is
+    # pushed into cua.knowledge.ingest (S3 + chunk/embed/index) right after
+    # it's saved to disk. See cua.replay.executor._perform_repeat_for_each.
+    ingest_to_knowledge_base: bool = False
 
 
 @dataclass(frozen=True)
@@ -319,6 +324,7 @@ class Artifact:
                 item_locator=_item_locator(item_locator) if item_locator else None,
                 expect_download=s.get("expect_download", False),
                 max_iterations=s.get("max_iterations"),
+                ingest_to_knowledge_base=s.get("ingest_to_knowledge_base", False),
             )
 
         def _outcome_rule(o: dict) -> OutcomeRule:

@@ -20,11 +20,13 @@ in both places.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 
-from playwright.sync_api import Dialog, Page, Playwright, sync_playwright
+from playwright.sync_api import Dialog, Download, Page, Playwright, sync_playwright
 
 from cua.artifact.schema import LocatorResolutionError, LocatorSpec, resolve_locator_chain
+from cua.knowledge.ingest import ingest_file
 from cua.safety.allowlist import AllowlistPolicy
 
 # Collects every plausibly-interactive, visible element on the page, in DOM
@@ -170,19 +172,44 @@ class ActionError(RuntimeError):
 
 
 class BrowserSession:
-    def __init__(self, policy: AllowlistPolicy, headless: bool = True):
+    def __init__(
+        self,
+        policy: AllowlistPolicy,
+        headless: bool = True,
+        auto_ingest_downloads: bool = False,
+        output_dir: str | None = None,
+        run_id: str | None = None,
+    ):
         self.policy = policy
         self._headless = headless
         self._playwright: Playwright | None = None
         self._browser = None
         self.page: Page | None = None
         self._pending_dialogs: list[str] = []
+        # Opt-in (default False): a download the model incidentally triggers
+        # mid-run gets saved and pushed into cua.knowledge.ingest, the same
+        # way cua.replay.executor's repeat_for_each download path already
+        # does. No new LLM tool -- a download remains a side effect of
+        # whatever click the model already decided on.
+        self._auto_ingest_downloads = auto_ingest_downloads
+        self._output_dir = output_dir
+        self._run_id = run_id
 
     def start(self) -> None:
         self._playwright = sync_playwright().start()
         self._browser = self._playwright.chromium.launch(headless=self._headless)
         self.page = self._browser.new_page()
         self.page.on("dialog", self._handle_dialog)
+        if self._auto_ingest_downloads:
+            self.page.on("download", self._handle_download)
+
+    def _handle_download(self, download: Download) -> None:
+        downloads_dir = os.path.join(self._output_dir, "downloads") if self._output_dir else None
+        if downloads_dir:
+            os.makedirs(downloads_dir, exist_ok=True)
+            dest = os.path.join(downloads_dir, download.suggested_filename)
+            download.save_as(dest)
+            ingest_file(dest, download.suggested_filename, source={"run_id": self._run_id, "trigger": "discovery"})
 
     def close(self) -> None:
         if self._browser is not None:

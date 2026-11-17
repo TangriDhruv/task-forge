@@ -170,6 +170,49 @@ rather than a rewrite; the CU app and its artifact stay as the reference example
   at all. `tests/fixtures/doc_list_app.py` (the generic validation fixture for `repeat_for_each`)
   was given a trivial matching login route specifically to sidestep this rather than fix it —
   next concrete step if continuing toward arbitrary sites is making login optional/pluggable.
+- **Knowledge subsystem (`src/cua/knowledge/`): file upload/download → S3 → chunk/embed →
+  OpenSearch → RAG answers, local-first via LocalStack + a self-hosted OpenSearch container.**
+  Implemented. A person uploads a file through the dashboard's `/knowledge` page, or the agent
+  pushes one it downloaded (`repeat_for_each`'s compliance-doc scenario, or a live-discovery
+  click that happens to trigger a download) — either way it lands in S3, gets chunked, embedded
+  locally (`sentence-transformers`, model `all-MiniLM-L6-v2`, no external embeddings API key),
+  and indexed in OpenSearch for retrieval-augmented question answering, so a quick question over
+  gathered documents doesn't need a fresh discovery run.
+  - **Local AWS-compatible infra, no account needed:** `docker-compose.yml` runs LocalStack
+    (`SERVICES=s3`) and a direct `opensearchproject/opensearch` container (LocalStack's own
+    OpenSearch-service emulation has uncertain Community/Pro tier gating, so OpenSearch runs
+    self-hosted instead — same open-source engine Amazon OpenSearch Service runs). Swapping S3
+    to real AWS is purely an env-var change (`CUA_AWS_ENDPOINT_URL` + real credentials, no code
+    change); OpenSearch's real-AWS swap additionally needs SigV4-signed requests
+    (`opensearch-py`'s `AWSV4SignerAuth`), not implemented.
+  - **Content-hash dedup** (`storage.put_file`): re-uploading identical bytes under any filename
+    reuses the existing `doc_id` and never re-embeds. **Non-blocking ingestion**
+    (`ingest.ingest_file`/`run_pipeline`): extraction/embedding/indexing failures are recorded as
+    `status="failed"` on the `documents` row and never raised — ingestion must never fail an
+    otherwise-successful discovery run or replay, since both `cua.replay.executor`'s
+    `repeat_for_each` download hook (gated by the opt-in `Step.ingest_to_knowledge_base`, default
+    `False`) and `cua.agent.browser`'s live-download listener (gated by the opt-in
+    `BrowserSession(auto_ingest_downloads=...)`, default `False`) call this same function.
+  - **`tenant_id` is a mandatory filter on every OpenSearch query** (`index.knn_search`), even
+    though every caller today passes `"default"` — the same "design the seam, don't build the
+    infrastructure" precedent as `tenant_overrides` above.
+  - **`cua.knowledge.ingest` never imports `query.py`** (the only module here that imports
+    `anthropic`, for RAG answer generation) **or anything from `cua.agent`** — that's what keeps
+    it safe for `cua.replay.executor` to import without weakening
+    `tests/test_replay.py`'s "replay never imports the LLM" import-graph guarantee; re-verified
+    after wiring it in.
+  - **RAG answers are required to cite sources and say "not in the documents" rather than
+    guess** (`query.SYSTEM_PROMPT`) — the concrete defense against a RAG system's most common
+    failure mode. Logged through the existing `cua.agent.usage` ledger under
+    `call_site="rag_query"`.
+  - A real dependency-weight tradeoff, accepted explicitly: local embeddings mean
+    `sentence-transformers` (and `torch`) are now dependencies, substantially heavier than
+    anything else `pyproject.toml` pins — chosen over a hosted embeddings API (e.g. Voyage AI)
+    specifically so this subsystem needs no account/API key beyond what's already local.
+  - Incidental fix made while building this: `cua.agent.usage.summarize`'s `log_path` argument
+    had the same bound-at-definition-time default bug `record_usage` was already fixed for —
+    monkeypatching `DEFAULT_USAGE_LOG` in a test had no effect on `summarize()`'s own default.
+    Fixed the same way (resolve `None` to the module constant inside the function body).
 
 ## Open decisions
 
@@ -318,13 +361,15 @@ The list below is historical — decisions already made and implemented, kept fo
 │   └── assignment.md      # full brief, verbatim — source of truth
 ├── evidence/               # discovery-run + replay-run evidence (assignment deliverable)
 ├── data/                   # cua.db: SQLite store for artifacts + the shared event_library
+├── docker-compose.yml      # local LocalStack (S3) + OpenSearch, for src/cua/knowledge/
 ├── src/cua/
-│   ├── app/                # the web dashboard: run / artifacts+replay / escalation pages
+│   ├── app/                # the web dashboard: run / artifacts+replay / escalation / knowledge pages
 │   ├── agent/              # LLM-driven observe/decide/act discovery loop
 │   ├── artifact/           # artifact schema, serialization, versioning, event_library (SQLite)
 │   ├── replay/             # deterministic replay executor, locator/error handling
 │   ├── safety/             # allowlist enforcement, risk classification, redaction
 │   ├── escalation/         # human-in-the-loop pause/handoff/resume mechanism
+│   ├── knowledge/          # file upload/download -> S3 -> chunk/embed -> OpenSearch -> RAG
 │   └── target_app/         # mock credit-union servicing console (target application)
 ├── tests/
 ├── .claude/
@@ -337,7 +382,10 @@ Every subpackage is implemented: `src/cua/target_app/`, `src/cua/agent/` (discov
 emitting a real per-step `locator_chain` — see Open decisions below), `src/cua/safety/`,
 `src/cua/artifact/` (schema + recorder + SQLite-backed store, including the shared
 `event_library`), `src/cua/replay/` (the deterministic executor), `src/cua/escalation/`
-(pause/relay/resume bridge + encrypted credential store), and `src/cua/app/` (the dashboard).
+(pause/relay/resume bridge + encrypted credential store), `src/cua/app/` (the dashboard), and
+`src/cua/knowledge/` (file upload/download → S3 → chunk/embed → OpenSearch → RAG answers — the
+"beyond the take-home" generalization work above, not part of the original submission's required
+thread).
 
 ## Project subagents
 

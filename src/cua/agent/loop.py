@@ -58,6 +58,8 @@ def run_discovery(
     bridge: EscalationBridge | None = None,
     interactive: bool = True,
     on_bridge_ready: Callable[[EscalationBridge], None] | None = None,
+    auto_ingest_downloads: bool = False,
+    run_id: str | None = None,
 ) -> RunResult:
     """``bridge`` lets a caller (the dashboard) hold onto the same
     EscalationBridge this run creates, so its Flask routes can poll/relay
@@ -71,7 +73,10 @@ def run_discovery(
     bridge into its run registry without the caller needing to construct
     one itself."""
     policy = AllowlistPolicy(allowed_origin=base_url)
-    browser = BrowserSession(policy=policy, headless=headless)
+    browser = BrowserSession(
+        policy=policy, headless=headless,
+        auto_ingest_downloads=auto_ingest_downloads, output_dir=output_dir, run_id=run_id,
+    )
     decider = Decider(goal=goal)
     trace = RunTrace(goal=goal, base_url=base_url)
     trace_path = os.path.join(output_dir, "trace.json") if output_dir else None
@@ -199,6 +204,8 @@ def run_task(
     bridge: EscalationBridge | None = None,
     interactive: bool = True,
     on_bridge_ready: Callable[[EscalationBridge], None] | None = None,
+    auto_ingest_downloads: bool = False,
+    run_id: str | None = None,
 ) -> RunResult:
     """Goal-only entry point: no ``--target`` required. Resolves which site
     to use via ``cua.agent.router.route_target`` *before* any browser or
@@ -227,6 +234,8 @@ def run_task(
         bridge=bridge,
         interactive=interactive,
         on_bridge_ready=on_bridge_ready,
+        auto_ingest_downloads=auto_ingest_downloads,
+        run_id=run_id,
     )
     result.trace.routing = {"url": routing.url, "reasoning": routing.reasoning, "source": routing.source}
     # Routing's own API calls happened before run_discovery's trace existed

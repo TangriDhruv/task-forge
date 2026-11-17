@@ -1,0 +1,36 @@
+# Local AWS-compatible infra for src/cua/knowledge/ (see CLAUDE.md). Nothing
+# here needs a real AWS account or costs anything to run.
+#
+# - localstack: emulates S3 only (SERVICES=s3). LocalStack's own OpenSearch
+#   emulation has uncertain Community/Pro tier gating, so OpenSearch runs
+#   directly below instead of through LocalStack -- it's the same
+#   open-source engine Amazon OpenSearch Service runs, just self-hosted.
+# - opensearch: single-node, security plugin disabled (local dev only).
+#
+# Usage: docker compose up -d && python scripts/knowledge_bootstrap.py
+services:
+  localstack:
+    image: localstack/localstack:3
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3
+      - DEFAULT_REGION=us-east-1
+    volumes:
+      - localstack-data:/var/lib/localstack
+
+  opensearch:
+    image: opensearchproject/opensearch:2.15.0
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+      - plugins.security.disabled=true
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+
+volumes:
+  localstack-data:
+  opensearch-data:
