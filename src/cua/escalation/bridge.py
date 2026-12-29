@@ -1,5 +1,5 @@
 """Pause / control-transfer / resume mechanism for a live discovery (or
-replay) session (assignment.md §3.6).
+replay) session (see REPORT.md §5).
 
 The core idea: the discovery loop runs on its own thread. When it needs a
 human, it calls ``EscalationBridge.request_human(...)``, which flips
@@ -17,7 +17,7 @@ the target app: an iframe would load in the *viewer's own* browser, with its
 own separate, unauthenticated cookie jar, completely disconnected from the
 Playwright session the agent is actually driving (see CLAUDE.md). Relaying
 onto the live ``Page`` object is what keeps this "the same session," which
-is the one thing assignment.md §3.6 is not negotiable about.
+is the one thing this design is not negotiable about.
 
 **Why this is a command queue, not direct calls from Flask's threads**:
 Playwright's *sync* API is not thread-safe -- every call on a given

@@ -1,10 +1,10 @@
-"""Structured trace of a discovery run: the evidence log for assignment.md §3.5,
-and the raw material a future artifact-recording step (§3.2) would compress
-into a reusable capability. Kept separate from the raw model conversation
-(`Decider.messages`) by design — the brief asks for the artifact to be
-"decoupled from the raw model transcript", and that separation starts here:
-a StepRecord captures the observation, the decision, and the outcome, not the
-full prompt/response wire format.
+"""Structured trace of a discovery run: the evidence log for a run, and the
+raw material an artifact-recording step compresses into a reusable
+capability. Kept separate from the raw model conversation
+(`Decider.messages`) by design — an artifact must stay decoupled from the
+raw model transcript, and that separation starts here: a StepRecord
+captures the observation, the decision, and the outcome, not the full
+prompt/response wire format.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ class StepRecord:
     # steps with no acted-upon element (finish_success, human_*, etc.).
     locator_chain: list[dict] | None = None
     # "agent" (default) or "human" -- set on the StepRecord(s) recorded for
-    # actions a person took during an escalation pause (assignment.md §3.6:
+    # actions a person took during an escalation pause (REPORT.md §5:
     # "record what the human did"). tool_input for a human step must never
     # contain a raw secret value; see cua.escalation.bridge's redaction at
     # the point of capture.

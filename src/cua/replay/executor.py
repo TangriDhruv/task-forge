@@ -1,4 +1,4 @@
-"""Deterministic replay (assignment.md §3.3): given a saved ``Artifact`` and
+"""Deterministic replay (see REPORT.md §3): given a saved ``Artifact`` and
 a set of input parameters, walk its fixed step list and report success,
 outputs, a known business outcome, or a clear, debuggable failure -- with
 **no LLM in the decision loop** at any point. Nothing in this module
@@ -432,7 +432,7 @@ def _attempt_recovery(browser: BrowserSession, artifact: Artifact, username: str
     classified "recoverable" falls through unchanged and gets caught by the
     next outcome/post_condition/checkpoint check, which is an honest
     "detected but not auto-recovered" outcome rather than invented behavior
-    -- see REPORT.md §7."""
+    -- see REPORT.md §8."""
     text = _page_text(browser)
     if "session" in text.lower() and "expired" in text.lower():
         browser.login(artifact.base_url_pattern, username, password)

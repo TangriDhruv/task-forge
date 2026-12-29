@@ -1,13 +1,13 @@
 ---
 name: run-demo
-description: Run the full end-to-end demo this assignment requires — start the target app, run the discovery agent on a goal, replay the saved artifact (happy path), replay it again to trigger an error/exceptional state, and collect all evidence into /evidence/. Use when asked to "run the demo," "generate evidence," or "regenerate /evidence/."
+description: Run the full end-to-end demo — start a local demo site, run the discovery agent on a goal, record the saved artifact, then replay it against a resized version of the same site to prove repeat_for_each adapts to however many items exist. Use when asked to "run the demo," "generate evidence," or "regenerate /evidence/."
 ---
 
 # Run demo
 
-Scripts the exact end-to-end path `docs/assignment.md` §6.3 asks for, so evidence generation is
-a repeatable command rather than something captured by hand each time. Every command below is
-real and has been run successfully — see `evidence/` for the actual output.
+Scripts the exact end-to-end path README.md documents, so evidence generation is a repeatable
+command rather than something captured by hand each time. Every command below is real and has
+been run successfully — see `evidence/` for the actual output.
 
 ## Preconditions
 
@@ -18,23 +18,24 @@ real and has been run successfully — see `evidence/` for the actual output.
 
 ## Steps
 
-1. **Start the target app.**
+1. **Start the generic demo site** (a small Flask fixture, `tests/fixtures/doc_list_app.py`,
+   built specifically to validate `repeat_for_each` across "any site shape").
    ```
-   PYTHONPATH=src .venv/bin/python -m cua.target_app &
+   PYTHONPATH=src .venv/bin/python -m tests.fixtures.doc_list_app --count 3 --port 5200 &
    ```
-   Default: `http://127.0.0.1:5055`. Record the PID to tear down in step 7.
+   Record the PID to tear down later.
 
 2. **Run the discovery agent on a goal.**
    ```
    PYTHONPATH=src .venv/bin/python -m cua.agent \
-     --goal "Search for member M-10001, view their accounts, and transfer \$50 from checking to savings." \
-     --target http://127.0.0.1:5055 \
+     --goal "Download every compliance document listed on the trust center." \
+     --target http://127.0.0.1:5200 --start-path /trust-center \
+     --username demo --password demo \
      --output-dir evidence/discovery-run-demo
    ```
    - Writes `trace.json` (every step, including the real `locator_chain` used) and one
      screenshot per step into `evidence/discovery-run-demo/`.
-   - Confirm it prints `Status: success` with an `Outputs` block (ticket number, accounts,
-     amount, status).
+   - Confirm it prints `Status: success`.
    - This CLI path runs with `interactive=False`: a `request_human_help` call with nobody
      watching times out almost immediately rather than hanging. For a goal expected to need a
      human mid-flow (password/CAPTCHA/confirmation), use the interactive dashboard instead:
@@ -42,46 +43,29 @@ real and has been run successfully — see `evidence/` for the actual output.
 
 3. **Record the trace into a saved artifact.**
    ```
-   PYTHONPATH=src .venv/bin/python scripts/record_cu_transfer_artifact.py evidence/discovery-run-demo
+   PYTHONPATH=src .venv/bin/python scripts/record_demo_artifact.py evidence/discovery-run-demo
    ```
-   - Saves the `cu-transfer-funds` capability to `data/cua.db`, printing each recorded step and
-     its locator chain for review.
+   - Saves the `download-all-compliance-docs` capability to `data/cua.db`, printing each recorded
+     step for review — one `repeat_for_each` step with its auto-detected item locator.
    - This script is deliberately specific to this one capability, not a generic "record any
-     trace" CLI — see `cua.artifact.recorder`'s module docstring for why the parameter bindings,
-     checkpoint, and outcome table are explicit and reviewable here rather than inferred.
+     trace" CLI — see `cua.artifact.recorder`'s module docstring for why the checkpoint and
+     bindings are explicit and reviewable here rather than inferred.
 
-4. **Replay the artifact — happy path, with different inputs than the recording used.**
+4. **Resize the site, then replay the SAME artifact — the proof `repeat_for_each` isn't a
+   fixed-N recording.**
    ```
+   kill %1   # or: pkill -f tests.fixtures.doc_list_app
+   PYTHONPATH=src .venv/bin/python -m tests.fixtures.doc_list_app --count 5 --port 5200 &
    PYTHONPATH=src .venv/bin/python -m cua.replay \
-     --artifact-id cu-transfer-funds \
-     --input member_id=M-10001 --input from_account=CHK-10001-01 \
-     --input to_account=SAV-10001-02 --input amount=25 \
-     --target http://127.0.0.1:5055 \
-     --output-dir evidence/replay-happy-demo
+     --artifact-id download-all-compliance-docs \
+     --target http://127.0.0.1:5200 \
+     --output-dir evidence/replay-demo
    ```
-   - `amount=25` here vs. `$50` during discovery deliberately proves this is genuine
-     parameterization, not a baked-in recording.
-   - Confirm `Status: success` with the declared outputs, and `Drift: []` (every locator
-     resolved at its primary tier — no fallback needed).
+   - Confirm `Status: success` and that **5** files were downloaded, not 3 — the recording never
+     baked in a fixed document count.
 
-5. **Replay the artifact again — a real business outcome, no crash.**
-   ```
-   PYTHONPATH=src .venv/bin/python -m cua.replay \
-     --artifact-id cu-transfer-funds \
-     --input member_id=M-10002 --input from_account=SAV-10002-02 \
-     --input to_account=CHK-10002-01 --input amount=10 \
-     --target http://127.0.0.1:5055 \
-     --output-dir evidence/replay-error-demo
-   ```
-   - `M-10002`'s savings account is seeded Frozen (see `src/cua/target_app/data.py`) — confirm
-     `Status: business_outcome`, `Outcome: account_frozen`, not a failure or a false success.
-   - A second, equally real outcome worth demonstrating: `member_id=M-10003`,
-     `from_account=CHK-10003-01`, `amount=500` (balance is only $42.10) → `insufficient_funds`.
+5. **Tear down** the demo site process started in step 1.
 
-6. **Tear down** the target app process started in step 1.
-
-7. **Sanity-check `/evidence/`** against `docs/assignment.md` §6.3: a saved artifact (query
-   `data/cua.db`'s `artifacts` table, or re-run step 3 and read its printed step list),
-   discovery-run logs, a happy-path replay, and an error-case replay should all be present and
-   readable. Run the `compliance-auditor` subagent afterward for a second check against the full
-   deliverables list, not just this skill's own output.
+6. **Sanity-check `/evidence/`**: a saved artifact (query `data/cua.db`'s `artifacts` table, or
+   re-run step 3 and read its printed step list), discovery-run logs, and a replay run against a
+   resized site should all be present and readable.

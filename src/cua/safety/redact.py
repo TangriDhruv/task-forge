@@ -1,4 +1,4 @@
-"""Redaction helper for anything written to logs/evidence (assignment.md §3.4).
+"""Redaction helper for anything written to logs/evidence (see REPORT.md §7).
 
 Applied at the point a step record is built, before it ever reaches disk —
 not as an afterthought pass over already-written files.

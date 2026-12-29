@@ -1,7 +1,7 @@
 [project]
 name = "cua"
 version = "0.1.0"
-description = "interface.ai take-home: computer-use automation system"
+description = "task-forge: an LLM-driven browser-automation agent -- discover a flow once, replay it deterministically forever"
 requires-python = ">=3.11"
 dependencies = [
     "flask>=3.0",

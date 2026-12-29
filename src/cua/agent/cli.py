@@ -35,8 +35,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--start-path",
-        default="/search",
-        help="Path to start the goal-specific flow from, after login (--target mode only). Default: /search",
+        default="/",
+        help="Path to start the goal-specific flow from, after login (--target mode only). Default: /",
     )
     parser.add_argument("--username", default=None)
     parser.add_argument("--password", default=None)
@@ -100,11 +100,11 @@ def main(argv: list[str] | None = None) -> int:
             run_id=os.path.basename(output_dir),
         )
     else:
-        known_targets = {
-            "member/account/banking tasks on the CU Servicing Console (mock)": os.environ.get(
-                "TARGET_APP_BASE_URL", "http://127.0.0.1:5055"
-            )
-        }
+        known_targets = (
+            {"the local test fixture's document list": os.environ["TARGET_APP_BASE_URL"]}
+            if os.environ.get("TARGET_APP_BASE_URL")
+            else {}
+        )
         result = run_task(
             goal=args.goal,
             known_targets=known_targets,

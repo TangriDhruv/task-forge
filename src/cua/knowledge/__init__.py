@@ -1,8 +1,8 @@
 """File upload -> S3 -> chunk/embed -> OpenSearch -> RAG answers.
 
-Beyond-the-take-home addition (CLAUDE.md): a person uploads a file (or the
-agent downloads one, e.g. via ``repeat_for_each``) and it becomes queryable
-through retrieval-augmented generation instead of re-running discovery.
+A person uploads a file (or the agent downloads one, e.g. via
+``repeat_for_each``) and it becomes queryable through retrieval-augmented
+generation instead of re-running discovery.
 Runs against local AWS-compatible services (LocalStack for S3, a self-hosted
 OpenSearch container) by default -- no AWS account needed; see
 docker-compose.yml and .env.example.

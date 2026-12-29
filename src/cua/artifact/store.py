@@ -17,7 +17,7 @@ Two tables, one file, no server:
 Deliberately SQLite, not a vector/embedding store: event matching here is
 exact structural matching (substring/role+text), because anything fuzzy
 would smuggle a judgment call into the one path that's required to have
-none. See REPORT.md §4/§7 for how this would scale to a shared registry
+none. See REPORT.md §4/§8 for how this would scale to a shared registry
 across tenants -- that stays a design, not code, per CLAUDE.md's constraint
 against building scaling infrastructure.
 """

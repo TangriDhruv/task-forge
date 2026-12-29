@@ -1,18 +1,18 @@
-"""The observe -> decide -> act loop itself (assignment.md §3.1, §3.6).
+"""The observe -> decide -> act loop itself (see REPORT.md §1, §5).
 
 Stopping conditions: the model calls finish_success or finish_stuck, the step
 budget runs out, or an action would violate the allowlist policy. Every path
 returns a RunResult carrying enough context (status, reason, trace, and a
 screenshot when the run didn't cleanly succeed) to either report success or -
 for "stuck"/"policy_violation"/"max_steps" - drive a human-escalation request
-per §3.6. The actual "hand a human the live session" mechanism is a separate
-module (src/cua/escalation/, not yet built); this loop is the seam that
-detects "stuck" and stops safely rather than thrashing or guessing.
+per REPORT.md §5. The actual "hand a human the live session" mechanism is a separate
+module (src/cua/escalation/); this loop is the seam that detects "stuck"
+and stops safely rather than thrashing or guessing.
 
 When `output_dir` is given, a screenshot is captured and `trace.json` is
 rewritten (atomically) after *every* step, not just at the end - that is what
-lets `cua.agent.viewer` poll the same directory and show the run live, and it
-doubles as richer per-step evidence (§3.5), not only a signal on failure.
+lets the dashboard (`cua.app`) poll the same directory and show the run live,
+and it doubles as richer per-step evidence, not only a signal on failure.
 """
 
 from __future__ import annotations
@@ -213,8 +213,9 @@ def run_task(
     ordering is what keeps the allowlist's "one locked origin for the whole
     run" guarantee intact even though the origin is now chosen by the model
     rather than a human. ``known_targets`` maps a short description to a
-    base URL (e.g. the CU Servicing Console); omit it to always resolve via
-    web search. ``username``/``password`` default to ``None`` -- a routed
+    base URL (e.g. a local fixture app you're testing against); omit it to
+    always resolve via web search. ``username``/``password`` default to
+    ``None`` -- a routed
     external site is assumed to need no login unless you supply one (e.g.
     for a known local target that does)."""
     routing = route_target(goal, known_targets)

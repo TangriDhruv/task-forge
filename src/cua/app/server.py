@@ -2,8 +2,8 @@
 (CLAUDE.md "Architecture: single process, one web dashboard app"). Replaces
 the standalone CLI (`cua.agent.cli`) and the read-only live viewer
 (`cua.agent.viewer`) for interactive use -- this app can do everything those
-did, plus let a human actually take over a live, paused session
-(assignment.md §3.6), which a read-only poller never could.
+did, plus let a human actually take over a live, paused session, which a
+read-only poller never could.
 
 Single Flask process (CLAUDE.md: single process, no queue): each discovery
 run executes on its own background `threading.Thread`; this app's routes
@@ -25,14 +25,21 @@ from datetime import datetime, timezone
 
 from flask import Flask, Response, jsonify, request
 
-from cua.agent.loop import DEFAULT_MAX_STEPS, RunResult, run_discovery
+from cua.agent.loop import DEFAULT_MAX_STEPS, RunResult, run_discovery, run_task
 from cua.escalation import credentials
 from cua.escalation.bridge import EscalationBridge
 
-DEFAULT_TARGET = os.environ.get("TARGET_APP_BASE_URL", "http://127.0.0.1:5055")
+DEFAULT_TARGET = os.environ.get("TARGET_APP_BASE_URL", "")
 DEFAULT_USERNAME = os.environ.get("TARGET_APP_USERNAME", "demo")
 DEFAULT_PASSWORD = os.environ.get("TARGET_APP_PASSWORD", "demo")
 EVIDENCE_ROOT = "evidence"
+
+# Same known-target mapping cua.agent.cli uses for goal-only routing -- a
+# goal that matches a configured target (e.g. a local fixture you're
+# iterating against) resolves directly rather than costing a web_search
+# call; anything else is found via Anthropic's web_search tool
+# (cua.agent.router). Empty by default: no target app ships with this repo.
+KNOWN_TARGETS = {"the configured local target": DEFAULT_TARGET} if DEFAULT_TARGET else {}
 
 
 @dataclass
@@ -67,13 +74,19 @@ def _result_dict(result: RunResult | None) -> dict | None:
 
 
 def start_run(
-    goal: str, target: str, start_path: str, username: str | None, password: str | None,
+    goal: str, target: str | None, start_path: str, username: str | None, password: str | None,
     ingest_downloads: bool = False,
 ) -> str:
+    """``target=None`` (an empty "Target base URL" field in the UI) triggers
+    goal-only routing via ``cua.agent.loop.run_task`` -- the same web-search
+    resolution ``cua.agent.cli`` already does when ``--target`` is omitted,
+    now reachable from the dashboard too. ``run.target`` is a display label
+    only; the real resolved URL (once known) lives in the run's
+    ``trace.routing`` and is surfaced through ``/runs/<id>/state``."""
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
     output_dir = os.path.join(EVIDENCE_ROOT, f"discovery-run-{run_id}")
     os.makedirs(output_dir, exist_ok=True)
-    run = RunState(run_id=run_id, goal=goal, target=target, output_dir=output_dir)
+    run = RunState(run_id=run_id, goal=goal, target=target or "(auto-routing via web search)", output_dir=output_dir)
     RUNS[run_id] = run
 
     def on_bridge_ready(bridge: EscalationBridge) -> None:
@@ -81,20 +94,15 @@ def start_run(
 
     def worker() -> None:
         try:
-            run.result = run_discovery(
-                goal=goal,
-                base_url=target,
-                start_path=start_path,
-                username=username,
-                password=password,
-                max_steps=DEFAULT_MAX_STEPS,
-                headless=True,
-                output_dir=output_dir,
-                interactive=True,
-                on_bridge_ready=on_bridge_ready,
-                auto_ingest_downloads=ingest_downloads,
-                run_id=run_id,
+            common = dict(
+                goal=goal, username=username, password=password, max_steps=DEFAULT_MAX_STEPS,
+                headless=True, output_dir=output_dir, interactive=True, on_bridge_ready=on_bridge_ready,
+                auto_ingest_downloads=ingest_downloads, run_id=run_id,
             )
+            if target:
+                run.result = run_discovery(base_url=target, start_path=start_path, **common)
+            else:
+                run.result = run_task(known_targets=KNOWN_TARGETS, **common)
         except Exception as exc:  # noqa: BLE001 -- surface to the dashboard, don't die silently
             run.error = str(exc)
 
@@ -125,20 +133,32 @@ def create_app() -> Flask:
     @app.route("/runs", methods=["POST"])
     def create_run():
         goal = (request.form.get("goal") or "").strip()
-        target = (request.form.get("target") or DEFAULT_TARGET).strip()
-        start_path = (request.form.get("start_path") or "/search").strip()
-        if request.form.get("no_login") == "yes":
-            username = password = None
-        else:
-            username = (request.form.get("username") or DEFAULT_USERNAME).strip()
-            password = (request.form.get("password") or DEFAULT_PASSWORD).strip()
+        # An empty target means "figure out the site yourself" -- goal-only
+        # routing via web_search (cua.agent.router), not a default to fall
+        # back on. A non-empty target behaves exactly as before.
+        target = (request.form.get("target") or "").strip()
+        start_path = (request.form.get("start_path") or "/").strip()
         if not goal:
             return "Goal is required", 400
-        unreachable = _check_target_reachable(target)
-        if unreachable:
-            return unreachable, 400
+
+        if target:
+            unreachable = _check_target_reachable(target)
+            if unreachable:
+                return unreachable, 400
+            if request.form.get("no_login") == "yes":
+                username = password = None
+            else:
+                username = (request.form.get("username") or DEFAULT_USERNAME).strip()
+                password = (request.form.get("password") or DEFAULT_PASSWORD).strip()
+        else:
+            # A routed, unknown external site is assumed to need no login
+            # unless the goal itself matches a known target -- same default
+            # cua.agent.loop.run_task already documents. The CU app's
+            # demo/demo credentials would be meaningless (and wrong) here.
+            username = password = None
+
         ingest_downloads = request.form.get("ingest_downloads") == "yes"
-        run_id = start_run(goal, target, start_path, username, password, ingest_downloads=ingest_downloads)
+        run_id = start_run(goal, target or None, start_path, username, password, ingest_downloads=ingest_downloads)
         return Response(status=302, headers={"Location": f"/runs/{run_id}"})
 
     @app.route("/runs/<run_id>")
@@ -174,6 +194,7 @@ def create_app() -> Flask:
             goal=run.goal,
             status=status,
             stuck_reason=trace.get("stuck_reason"),
+            routing=trace.get("routing"),
             steps=trace.get("steps", []),
             control=bridge.control if bridge else "agent",
             pending=pending,
@@ -304,15 +325,15 @@ INDEX_PAGE = """<!doctype html>
 </style>
 </head>
 <body>
-<header><h1>Computer-Use Automation — Dashboard</h1></header>
+<header><h1>task-forge — Dashboard</h1></header>
 <main>
   <form method="post" action="/runs">
     <label>Goal</label>
-    <textarea name="goal" placeholder="Search for member M-10001, view their accounts, and transfer $50 from checking to savings." required></textarea>
-    <label>Target base URL</label>
+    <textarea name="goal" placeholder="Go to Acme's trust center and download every compliance document." required></textarea>
+    <label>Target base URL (leave blank to auto-find the site via web search instead)</label>
     <input name="target" value="{target}">
     <label>Start path</label>
-    <input name="start_path" value="/search">
+    <input name="start_path" value="/">
     <label>Username</label>
     <input name="username" value="{username}">
     <label>Password</label>
@@ -322,7 +343,7 @@ INDEX_PAGE = """<!doctype html>
       No login needed (a real public site, not one of the mock apps)
     </label>
     <label style="display:flex; align-items:center; gap:6px; margin-top:6px;">
-      <input type="checkbox" name="ingest_downloads" value="yes" style="width:auto;">
+      <input type="checkbox" name="ingest_downloads" value="yes" checked style="width:auto;">
       Ingest any downloaded files into the knowledge base (needs docker compose up -d)
     </label>
     <button type="submit">Run discovery</button>
@@ -376,6 +397,7 @@ RUN_PAGE = """<!doctype html>
 <header>
   <h1>Run {run_id} <span id="status" class="status-starting">starting...</span></h1>
   <div class="goal">GOAL: {goal}</div>
+  <div class="goal" id="routing-info" style="display:none;"></div>
 </header>
 <main>
   <div id="shot-pane">
@@ -389,7 +411,7 @@ RUN_PAGE = """<!doctype html>
       </div>
       <div class="row">
         <label><input type="checkbox" id="esc-sensitive"> sensitive (don't log the value)</label>
-        <label>Save as credential: <input type="text" id="esc-save-as" placeholder="e.g. target_app_admin_password" style="flex:0 0 220px"></label>
+        <label>Save as credential: <input type="text" id="esc-save-as" placeholder="e.g. site_admin_password" style="flex:0 0 220px"></label>
       </div>
       <div class="row">
         <button onclick="resumeAgent()">Done — resume agent</button>
@@ -418,6 +440,12 @@ async function poll() {{
     statusEl.className = 'status-' + data.status;
 
     document.getElementById('shot').src = `/runs/${{runId}}/screenshot?t=${{Date.now()}}`;
+
+    if (data.routing) {{
+      const r = document.getElementById('routing-info');
+      r.style.display = 'block';
+      r.textContent = `ROUTED TO: ${{data.routing.url}} (${{data.routing.source}}) — ${{data.routing.reasoning}}`;
+    }}
 
     const shotEl = document.getElementById('shot');
     const escEl = document.getElementById('escalation');

@@ -1,4 +1,4 @@
-"""The artifact schema: a reusable, agent-invocable capability (assignment.md §3.2).
+"""The artifact schema: a reusable, agent-invocable capability (see REPORT.md §2).
 
 An ``Artifact`` is a typed contract, not a step recording: inputs/outputs a
 calling agent binds to, a fixed step list with a frozen locator chain per
@@ -74,7 +74,17 @@ class LocatorSpec:
         if self.by == "role_text":
             if self.tag == "input":
                 return page.locator(f"xpath=//input[@value={_xpath_literal(self.value)}]")
-            return page.locator(f"xpath=//{self.tag}[normalize-space(.)={_xpath_literal(self.value)}]")
+            lit = _xpath_literal(self.value)
+            # Matches on visible text content OR aria-label/title: an
+            # icon-only control (an SVG glyph, no text node) has no visible
+            # text to match on at all, but cua.agent.browser's observation
+            # falls back to aria-label/title for exactly that case -- this
+            # has to accept the same sources it was built from, or a
+            # locator recorded from an aria-label-derived observation would
+            # never resolve to anything.
+            return page.locator(
+                f"xpath=//{self.tag}[normalize-space(.)={lit} or @aria-label={lit} or @title={lit}]"
+            )
         if self.by == "css_nth":
             return page.locator(self.value).nth(self.nth)
         raise ValueError(f"unknown locator strategy: {self.by}")
@@ -229,7 +239,7 @@ class Step:
     # dropdown selection doesn't navigate anywhere. Where it's None, replay
     # relies on the action itself raising (e.g. Playwright's own timeout) and
     # on the artifact's single overall `checkpoint`, checked at the end, to
-    # catch anything a per-step check would have (see REPORT.md §3/§7: a
+    # catch anything a per-step check would have (see REPORT.md §3/§8: a
     # documented cut, not a silent gap -- the schema supports a stricter
     # per-step check as a reviewer could add one).
     post_condition: Condition | None = None

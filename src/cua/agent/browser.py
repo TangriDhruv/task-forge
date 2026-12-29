@@ -10,7 +10,7 @@ Locator robustness is decided once, here, per element (`_compute_locator_chains`
 as a *ranked chain* in priority order: `id` > `name` > unique href (links) >
 unique visible text > CSS position among same-type elements as a last
 resort — every applicable tier, not just the best one. That full chain is
-the "reasoning about robustness" the artifact schema (assignment.md §3.2)
+the "reasoning about robustness" the artifact schema (REPORT.md §2)
 records directly (`cua.artifact.schema.LocatorSpec`/`Step.locator_chain`);
 nothing reconstructs it later. Discovery and replay also *resolve* a chain
 identically, via the shared `resolve_locator_chain` — see `act_click` etc.
@@ -19,16 +19,12 @@ in both places.
 """
 
 from __future__ import annotations
-
 import os
 from dataclasses import dataclass
-
 from playwright.sync_api import Dialog, Download, Page, Playwright, sync_playwright
-
 from cua.artifact.schema import LocatorResolutionError, LocatorSpec, resolve_locator_chain
 from cua.knowledge.ingest import ingest_file
 from cua.safety.allowlist import AllowlistPolicy
-
 # Collects every plausibly-interactive, visible element on the page, in DOM
 # order, with just enough attributes to both describe it to the LLM and to
 # compute a locator for it. Visibility is checked in-browser (bounding box +
@@ -53,6 +49,16 @@ _JS_COLLECT_ELEMENTS = """
     } else {
       text = (el.innerText || el.getAttribute('placeholder') || '').trim();
     }
+    // Icon-only controls (a close/download/share button with an SVG glyph
+    // and no text node) have empty innerText but very often a real
+    // aria-label/title -- real site observed live: aria-label="Open to SOC
+    // 3 Report", aria-label="Share link to update" on buttons that
+    // otherwise looked identical and indistinguishable to the model.
+    // Without this fallback every icon button in a UI like that shows up
+    // as blank text, which is indistinguishable from every other one.
+    if (!text) {
+      text = (el.getAttribute('aria-label') || el.getAttribute('title') || '').trim();
+    }
     return {
       tag, type,
       name: el.getAttribute('name') || '',
@@ -65,7 +71,6 @@ _JS_COLLECT_ELEMENTS = """
   });
 }
 """
-
 
 def _role_for(el: dict) -> str:
     tag, type_ = el["tag"], el["type"]
@@ -126,7 +131,6 @@ def _compute_locator_chains(raw_elements: list[dict]) -> list[tuple[LocatorSpec,
         chains.append(tuple(chain))
     return chains
 
-
 @dataclass
 class ObservedElement:
     ref: int
@@ -147,7 +151,6 @@ class ObservedElement:
         if self.attrs.get("checked") is not None:
             d["checked"] = self.attrs["checked"]
         return d
-
 
 @dataclass
 class Observation:
@@ -220,9 +223,9 @@ class BrowserSession:
     def _handle_dialog(self, dialog: Dialog) -> None:
         # A human operator would read the dialog and click through it; we do
         # the same (accept) and record it so it shows up as a handled
-        # interstitial in the run's evidence, per the error taxonomy in
-        # assignment.md §3.3 ("recoverable conditions ... dismiss a known
-        # interstitial").
+        # interstitial in the run's evidence -- a recoverable condition
+        # (REPORT.md §3), not a failure: dismiss a known interstitial and
+        # keep going.
         self._pending_dialogs.append(f"{dialog.type}: {dialog.message}")
         dialog.accept()
 

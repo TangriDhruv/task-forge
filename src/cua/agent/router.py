@@ -3,9 +3,10 @@ allowlist exists.
 
 This is the piece that was missing for "go to OpenAI's trust center and
 download compliance documents" to work without a human supplying the exact
-URL: a goal about a known local target (the CU Servicing Console) commits
-to it directly; anything else uses Anthropic's own server-side web_search
-tool (no third-party search API needed -- see CLAUDE.md) to find a real
+URL: a goal about a known local target (an app the caller has already
+configured, e.g. one running on localhost for testing) commits to it
+directly; anything else uses Anthropic's own server-side web_search tool
+(no third-party search API needed -- see CLAUDE.md) to find a real
 starting URL, then calls `navigate` to commit to it.
 
 Why this doesn't touch the allowlist: routing is pure LLM reasoning (plus
@@ -110,7 +111,7 @@ def route_target(
     goal: str, known_targets: dict[str, str] | None = None, model: str | None = None
 ) -> RoutingDecision:
     """known_targets maps a short description -> base URL, e.g.
-    {"member/account/banking tasks on the CU Servicing Console": "http://127.0.0.1:5055"}."""
+    {"the local test fixture's document list": "http://127.0.0.1:5200"}."""
     known_targets = known_targets or {}
     workspace_id = os.environ.get("ANTHROPIC_WORKSPACE_ID")
     client = Anthropic(default_headers={"anthropic-workspace-id": workspace_id} if workspace_id else None)

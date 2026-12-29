@@ -1,5 +1,5 @@
 """Anthropic-backed decision step of the observe -> decide -> act loop
-(assignment.md §3.1). Uses Claude's tool-use API: every turn, the model is
+(see REPORT.md §1). Uses Claude's tool-use API: every turn, the model is
 forced (tool_choice="any") to call exactly one of the tools below, referencing
 elements only by the 'ref' numbers in the observation it was just given.
 """
@@ -104,7 +104,7 @@ TOOLS = [
                     "type": "string",
                     "description": (
                         "Only for kind=credential: a short, stable, descriptive name for this "
-                        "credential (e.g. 'target_app_admin_password') so a previously-saved value "
+                        "credential (e.g. 'site_admin_password') so a previously-saved value "
                         "can be reused automatically next time instead of pausing again."
                     ),
                 },

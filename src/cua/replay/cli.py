@@ -1,10 +1,9 @@
 """CLI entrypoint: `python -m cua.replay --artifact-id ... --input k=v ...`
 
-The production invocation path is a direct call to `replay()` (an AI agent
-product calling this as a library, per assignment.md's through-line) --
-this CLI exists so the brief's required demo path ("the literal command(s)
-to run the agent on a goal, then replay the resulting artifact") is one
-real, runnable command, not a snippet to copy into a REPL.
+The production invocation path is a direct call to `replay()` -- an AI
+agent product calling this as a library, not a human typing a command.
+This CLI exists so "run discovery on a goal, then replay the resulting
+artifact" is one real, runnable command, not a snippet to copy into a REPL.
 """
 
 from __future__ import annotations

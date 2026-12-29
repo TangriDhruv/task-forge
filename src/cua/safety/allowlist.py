@@ -1,4 +1,4 @@
-"""Allowlist enforcement for agent actions (assignment.md §3.4).
+"""Allowlist enforcement for agent actions (see REPORT.md §7).
 
 Deliberately minimal: a real deployment would load per-tenant allowlists from
 config, but the shape here — a base URL plus a set of permitted action types —
@@ -14,9 +14,9 @@ from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
 # Actions that only read state. Kept separate from write-capable actions so a
-# future "confirm risky actions" gate (assignment.md §3.4) has something to
-# key off — request_access_submit is the one write-capable action our target
-# app exposes today.
+# future "confirm risky actions" gate (REPORT.md §7) has something to key
+# off — a write-capable action on a risky site is exactly what it would
+# guard.
 SAFE_ACTION_TYPES = frozenset({"click", "type_text", "select_option", "observe"})
 RISKY_ACTION_TYPES = frozenset({"submit_form"})
 

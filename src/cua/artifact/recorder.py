@@ -1,5 +1,5 @@
 """Turn a successful discovery ``RunTrace`` into a saved, replayable
-``Artifact`` (assignment.md §3.2) -- the seam between "the model discovered
+``Artifact`` (see REPORT.md §2) -- the seam between "the model discovered
 how to do this once" and "the artifact is a reusable capability."
 
 Deliberately mechanical and explicit, not inferred: the caller (a human
@@ -15,7 +15,7 @@ Nothing here guesses at parameterization -- a wrong guess would be far
 worse than requiring one explicit, reviewable list of bindings up front.
 
 Each artifact-level ``checkpoint`` is likewise caller-supplied, not
-auto-extracted from "whatever text looked distinctive" -- see REPORT.md §7
+auto-extracted from "whatever text looked distinctive" -- see REPORT.md §8
 for why that's a documented simplification rather than a silent gap: a
 per-step ``post_condition`` is supported by the schema but this recorder
 does not populate one automatically, since deriving a *general* (not
