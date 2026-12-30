@@ -190,6 +190,7 @@ def run_discovery(
                 result_dict["action_error"] = error_text
             decision = decider.respond(decision.tool_use_id, result_dict)
     finally:
+        browser.settle_before_close()
         browser.close()
 
 

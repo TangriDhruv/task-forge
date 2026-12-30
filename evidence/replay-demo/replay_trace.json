@@ -1,0 +1,34 @@
+{
+  "artifact_id": "download-all-compliance-docs",
+  "artifact_version": 1,
+  "inputs": {},
+  "started_at": "2026-12-30T19:16:36.466422+00:00",
+  "steps": [
+    {
+      "step_id": "step_001_repeat",
+      "action_type": "repeat_for_each",
+      "items_processed": 5,
+      "files": [
+        "downloads/soc2-type2.pdf",
+        "downloads/iso27001-cert.pdf",
+        "downloads/pentest-summary-2.pdf",
+        "downloads/pentest-summary-3.pdf",
+        "downloads/pentest-summary-4.pdf"
+      ],
+      "screenshot": "screenshots/step_001.png"
+    }
+  ],
+  "result": {
+    "status": "success",
+    "outputs": {
+      "step_001_repeat_count": 5,
+      "step_001_repeat_files": [
+        "downloads/soc2-type2.pdf",
+        "downloads/iso27001-cert.pdf",
+        "downloads/pentest-summary-2.pdf",
+        "downloads/pentest-summary-3.pdf",
+        "downloads/pentest-summary-4.pdf"
+      ]
+    }
+  }
+}

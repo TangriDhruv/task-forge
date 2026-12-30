@@ -20,11 +20,20 @@ in both places.
 
 from __future__ import annotations
 import os
+import threading
+import time
 from dataclasses import dataclass
+import requests
 from playwright.sync_api import Dialog, Download, Page, Playwright, sync_playwright
 from cua.artifact.schema import LocatorResolutionError, LocatorSpec, resolve_locator_chain
 from cua.knowledge.ingest import ingest_file
 from cua.safety.allowlist import AllowlistPolicy
+
+# How long run_discovery's teardown will wait for an in-flight download
+# (save_as + ingestion) to finish before closing the browser anyway -- a
+# safety bound, not a correctness one: a download that's still not done
+# after this long is treated as lost rather than hanging teardown forever.
+DOWNLOAD_DRAIN_TIMEOUT_S = 180.0
 # Collects every plausibly-interactive, visible element on the page, in DOM
 # order, with just enough attributes to both describe it to the LLM and to
 # compute a locator for it. Visibility is checked in-browser (bounding box +
@@ -197,6 +206,18 @@ class BrowserSession:
         self._auto_ingest_downloads = auto_ingest_downloads
         self._output_dir = output_dir
         self._run_id = run_id
+        # Playwright's download event fires on its own internal dispatch
+        # thread, not synchronously as part of whatever click triggered it --
+        # the main loop can reach finish_success (and the `finally:
+        # browser.close()` right after it) while a download is still
+        # mid-save. A real bulk download was found truncated mid-stream this
+        # way live. _pending_downloads + _downloads_idle is how
+        # wait_for_downloads() below blocks teardown until every started
+        # download has actually finished being saved (and ingested).
+        self._download_lock = threading.Lock()
+        self._pending_downloads = 0
+        self._downloads_idle = threading.Event()
+        self._downloads_idle.set()
 
     def start(self) -> None:
         self._playwright = sync_playwright().start()
@@ -206,13 +227,112 @@ class BrowserSession:
         if self._auto_ingest_downloads:
             self.page.on("download", self._handle_download)
 
+    def _save_download(self, download: Download, dest: str) -> None:
+        """Fetch the download's bytes ourselves over plain HTTP instead of
+        Playwright's own download manager, when possible.
+
+        Found live against a real site (OpenAI's trust portal): a "bulk
+        download" button doesn't serve the zip inline -- it hands back a
+        presigned, time-limited cloud-storage URL (`download.url`, a GCS
+        `X-Goog-Signature=...` link in the case observed) that needs no
+        browser/session to fetch. `download.save_as()` instead routes the
+        transfer through Chromium's own download manager, which lives only
+        as long as the browser process does -- a 0-byte file was produced
+        live when the browser context was torn down mid-transfer. Fetching
+        `download.url` directly with `requests` decouples the actual byte
+        transfer from the browser's lifetime entirely: once this call
+        returns, the file is complete regardless of what happens to the
+        browser next. Falls back to save_as() for the rare case the URL
+        itself needs the browser's session (not presigned, or requires
+        cookies the signed-URL case doesn't).
+        """
+        url = download.url
+        try:
+            with requests.get(url, stream=True, timeout=120) as resp:
+                resp.raise_for_status()
+                with open(dest, "wb") as f:
+                    for chunk in resp.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            f.write(chunk)
+            return
+        except Exception as exc:  # noqa: BLE001 -- direct fetch is best-effort
+            print(f"direct fetch of download url failed, falling back to save_as: {exc}", flush=True)
+        download.save_as(dest)
+
     def _handle_download(self, download: Download) -> None:
-        downloads_dir = os.path.join(self._output_dir, "downloads") if self._output_dir else None
-        if downloads_dir:
-            os.makedirs(downloads_dir, exist_ok=True)
-            dest = os.path.join(downloads_dir, download.suggested_filename)
-            download.save_as(dest)
-            ingest_file(dest, download.suggested_filename, source={"run_id": self._run_id, "trigger": "discovery"})
+        with self._download_lock:
+            self._pending_downloads += 1
+            self._downloads_idle.clear()
+        try:
+            downloads_dir = os.path.join(self._output_dir, "downloads") if self._output_dir else None
+            if downloads_dir:
+                os.makedirs(downloads_dir, exist_ok=True)
+                dest = os.path.join(downloads_dir, download.suggested_filename)
+                try:
+                    self._save_download(download, dest)
+                except Exception as exc:  # noqa: BLE001 -- runs on Playwright's own dispatch
+                    # thread (see class docstring); an uncaught exception here is
+                    # silently swallowed by that thread, not raised anywhere the
+                    # run would notice, so a failed/cancelled download would
+                    # otherwise look identical to a successful one.
+                    print(f"download failed: {download.suggested_filename}: {exc}", flush=True)
+                    return
+                size = os.path.getsize(dest) if os.path.exists(dest) else 0
+                if size == 0:
+                    # Observed live against a real site: save_as() can return
+                    # normally with an empty file when the underlying download
+                    # was itself interrupted/cancelled server-side -- that is
+                    # not success, and must not be reported or ingested as if
+                    # it were.
+                    print(f"download produced an empty file, skipping ingestion: {download.suggested_filename}", flush=True)
+                    return
+                ingest_file(dest, download.suggested_filename, source={"run_id": self._run_id, "trigger": "discovery"})
+        finally:
+            with self._download_lock:
+                self._pending_downloads -= 1
+                if self._pending_downloads == 0:
+                    self._downloads_idle.set()
+
+    def wait_for_downloads(self, timeout: float = DOWNLOAD_DRAIN_TIMEOUT_S) -> None:
+        """Block until every download started so far has finished being
+        saved (and ingested, if auto_ingest_downloads is on). Call this
+        before close() -- otherwise a download still in flight when the
+        model calls finish_success gets silently truncated when the browser
+        context tears down mid-stream."""
+        self._downloads_idle.wait(timeout=timeout)
+
+    def settle_before_close(self, grace_for_start_s: float = 90.0) -> None:
+        """Call this before close() instead of wait_for_downloads() directly.
+
+        wait_for_downloads() only waits for a download that has already
+        started -- it has nothing to wait for if the model calls
+        finish_success *before* the browser's download event has fired at
+        all. Found live against a real site: a "bulk download" button shows
+        a "Downloading N documents..." spinner while it zips the files
+        server-side, and the model declared finish_success while that
+        spinner was still showing -- no download had started yet, so the
+        file was never saved at all (worse than the earlier truncation bug,
+        not better). This gives one bounded grace period for a download to
+        *start* before giving up, then waits for it to finish as normal. A
+        goal that never triggers a download at all pays this one bounded
+        wait, not an open-ended one -- only charged when auto_ingest_downloads
+        is on, since that's the only case anything here matters for.
+
+        90s, not the original 20s: a zero-API-cost diagnostic script that
+        replayed this exact click sequence against the real site with no
+        LLM/agent loop involved found the server took close to a full 60s
+        of apparent network silence to finish generating the zip server-side
+        before the download event fired at all.
+        """
+        if not self._auto_ingest_downloads:
+            return
+        deadline = time.monotonic() + grace_for_start_s
+        while time.monotonic() < deadline:
+            with self._download_lock:
+                if self._pending_downloads > 0:
+                    break
+            time.sleep(0.5)
+        self.wait_for_downloads()
 
     def close(self) -> None:
         if self._browser is not None:

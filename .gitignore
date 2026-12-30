@@ -23,6 +23,12 @@ playwright-report/
 # Evidence: keep the folder and curated artifacts, ignore raw scratch dumps
 evidence/**/raw/
 
+# Evidence: individual downloaded documents are useful proof; a bulk zip
+# (e.g. a site's "download all" button) is a multi-MB blob with no
+# evidentiary value beyond what trace.json/screenshots already show --
+# excluded so evidence stays lightweight.
+evidence/**/downloads/*.zip
+
 # Runtime SQLite store (artifacts + event_library) -- keep the folder, not the DB file
 data/*.db
 
