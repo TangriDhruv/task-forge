@@ -24,7 +24,7 @@ import threading
 import time
 from dataclasses import dataclass
 import requests
-from playwright.sync_api import Dialog, Download, Page, Playwright, sync_playwright
+from playwright.sync_api import Dialog, Download, Page, Playwright, TimeoutError as PlaywrightTimeoutError, sync_playwright
 from cua.artifact.schema import LocatorResolutionError, LocatorSpec, resolve_locator_chain
 from cua.knowledge.ingest import ingest_file
 from cua.safety.allowlist import AllowlistPolicy
@@ -34,6 +34,18 @@ from cua.safety.allowlist import AllowlistPolicy
 # safety bound, not a correctness one: a download that's still not done
 # after this long is treated as lost rather than hanging teardown forever.
 DOWNLOAD_DRAIN_TIMEOUT_S = 180.0
+# Bounded wait for in-flight async requests to quiet down after a navigation
+# or click, on top of Playwright's own "load" event. Found live against a
+# real site (trust.anthropic.com, a Vanta-hosted trust-center SPA): the
+# page's actual content (a compliance table) loads via GraphQL calls that
+# resolve well after `load` fires, so a goto() that only waited for `load`
+# produced a DOM snapshot with no visible text and no elements at all --
+# reported by the discovery agent as a dead end, not a bug in the agent's
+# reasoning. Bounded and swallowed on timeout: some pages keep a
+# persistent connection open (analytics beacons, websockets, chat widgets)
+# and would never go network-idle at all -- this must never block the loop
+# indefinitely waiting for that.
+NETWORK_SETTLE_TIMEOUT_MS = 6000
 # Collects every plausibly-interactive, visible element on the page, in DOM
 # order, with just enough attributes to both describe it to the LLM and to
 # compute a locator for it. Visibility is checked in-browser (bounding box +
@@ -353,9 +365,16 @@ class BrowserSession:
         seen, self._pending_dialogs = self._pending_dialogs, []
         return seen
 
+    def _settle_network(self, timeout_ms: float = NETWORK_SETTLE_TIMEOUT_MS) -> None:
+        try:
+            self.page.wait_for_load_state("networkidle", timeout=timeout_ms)
+        except PlaywrightTimeoutError:
+            pass
+
     def goto(self, url: str) -> None:
         self.policy.check_url(url)
         self.page.goto(url, wait_until="load")
+        self._settle_network()
 
     def login(self, base_url: str, username: str | None, password: str | None) -> None:
         # Deliberately not LLM-driven: authentication is session setup, not
@@ -411,6 +430,7 @@ class BrowserSession:
             locator, _tier = self._resolve(element)
             locator.click(timeout=5000)
             self.page.wait_for_load_state("load", timeout=10000)
+            self._settle_network()
         except ActionError:
             raise
         except Exception as exc:  # noqa: BLE001 - normalize to ActionError for the loop
@@ -425,6 +445,7 @@ class BrowserSession:
             if submit:
                 locator.press("Enter")
                 self.page.wait_for_load_state("load", timeout=10000)
+                self._settle_network()
         except ActionError:
             raise
         except Exception as exc:  # noqa: BLE001
