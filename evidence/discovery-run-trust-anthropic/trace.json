@@ -1,0 +1,570 @@
+{
+  "goal": "On the Anthropic Trust Center overview page, report which compliance certifications (e.g. SOC 2, ISO 27001) are listed as achieved for Claude via the API. Do not click 'Request access' or submit any forms -- just read the public overview content and finish.",
+  "base_url": "https://trust.anthropic.com",
+  "started_at": "2026-12-30T22:35:25.382357+00:00",
+  "status": "success",
+  "stuck_reason": null,
+  "steps": [
+    {
+      "step": 1,
+      "observation": {
+        "url": "https://trust.anthropic.com/",
+        "title": "Trust Center - Anthropic",
+        "visible_text": "Skip to navigation\nSkip to main content\nOpens in new tab\n|\nTrust Center\nSubscribe to updates\nAsk a question\nRequest access\nWelcome to the Anthropic Trust Center\n\nAnthropic is an AI safety and research company with a mission of ensuring the world safely makes the transition through transformative AI. We believe deeply in transparency and the need for secure practices in this rapidly evolving industry.\n\nPrivacy Policy\nOpens in new tab\n\nFilter by\n\nProduct\nOverview\nResources\nSubprocessors\nFAQ\nUpdates\n\nHere you can find our compliance artifacts, request documentation, and view high-level details on controls we adhere to. To access sensitive documents, please click the \"request access\" button at the top of the page and complete the request form. This access will also enable the Trust Center AI feature, allowing you to query our documentation.\n\nScope\tSOC 2 Type 2\tISO 27001\tISO 27018\tISO 27701\tISO 42001\tCSA Star\tHIPAA\tNIST 800-171\tFedRAMP High\tDoD IL4/IL5\nClaude via Anthropic's API\nOpens in new tab\n\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\tN/A\tN/A\nClaude Enterprise\nOpens in new tab\n\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\tN/A\tN/A\nClaude Team\nOpens in new tab\n\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\tN/A\t\u2705\tN/A\tN/A\nClaude in Amazon Bedrock\nOpens in new tab\n *\t\u2705\t\u2705\tPartner-Managed\tPartner-Managed\t\u2705\t\u2705\tPartner-Managed\tN/A\tN/A\tN/A\nClaude Platform on AWS\nOpens in new tab\n\tIn-Process Q2 2027\tIn-Process Q2 2027\tIn-Process Q2 2027\tIn-Process Q2 2027\tIn-Process Q2 2027\tIn-Process Q2 2027\t\u2705\tN/A\tN/A\tN/A\nClaude Models on Google Cloud (Google Managed)\nOpens in new tab\n *\t\u2705\t\u2705\tPartner-Managed\tPartner-Managed\t\u2705\t\u2705\tPartner-Managed\tN/A\tN/A\tN/A\nClaude Models on Google Cloud (Anthropic Managed)\nOpens in new tab\n\tIn-Process Q2 2027\tIn-Process Q2 2027\tIn-Process Q2 2027\tIn-Process Q2 2027\tIn-Process Q2 2027\tIn-Process Q2 2027\t\u2705\tN/A\tN/A\tN/A\nClaude in Microsoft Foundry, hosted on Anthropic\nOpens in new tab\n\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\tN/A\tN/A\nClaude in Microsoft Foundry, hosted on Azure\nOpens in new tab\n\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\t\u2705\tN/A\tN/A\tN/A\nClaude for Government\nOpens in new tab\n\tN/A\tN/A\tN/A\tN/A\tN/A\tN/A\tN/A\tN/A\t\u2705\tN/A\nClaude on Amazon Bedrock in AWS GovCloud\nOpens in new tab\n **\tN/A\tN/A\tN/A\tN/A\tN/A\tN/A\tN/A\tN/A\t\u2705\t\u2705\nClaude on Google Vertex AI in Google Assured Workloads\nOpens in new tab\n **\tN/A\tN/A\tN/A\tN/A\tN/A\tN/A\tN/A\tN/A\t\u2705\tN/A\n\n*(Only applicable to the model itself and containers supplied to partners by Anthropic)\n\n**(Only applicable to the partner hosting environment where Claude models are running; Claude models themselves are not standalone cloud service offerings that require separate certification)\n\nCompliance\nHIPAA\nSOC 2 Type II\nISO 27001:2022\nISO 27018:2025\nISO 27701:2025\nISO/IEC 42001:2023\nFedRAMP High\nUK Cyber Essentials\nResources\nView all\nSOC 2\n[Anthropic] 2026 SOC 2 Type 2 and CSA STAR L2 Report\n[Anthropic] 2026 SOC 3 Type 2 Report.pdf\nISO\n[Anthropic] ISO 27001 + ISO 27018 Certificate (2026).pdf\n[Anthropic] ISO 27701 Certificate (2026).pdf\n[Anthropic] ISO 42001 Certificate (2026).pdf\n[Anthropic] - ISO Statement of Applicability\nHIPAA\n[Anthropic] 2026 HIPAA Compliance Assessment - Type 1 Report.pdf\n[Anthropic] HIPAA-Ready Offering Implementation Guide\n[Anthropic] Business Associate Addendum\nNIST\n[Anthropic] 2026 NIST 800-171r3 Attestation Letter\nFedRAMP\nClaude Enterprise Secure Configuration Guide\nClaude Enterprise FedRAMP20x Progress Page\nClaude Enterprise FedRAMP 20x Public Data\nClaude for Government (C4G) PFCS-SS FedRAMP High Authorization Package\nOpens in new tab\n\nView 1 more\n\nInternational Compliance\n[Anthropic Ireland Limited] Cyber Essentials Certificate (2026)\nQuestionnaires\n[Anthropic] - SIG Lite (December 2026)\n[Anthropic] - CAIQ Full (December 2026)\n[Anthropic] - VSA Core (December 2026)\n[Anthropic] - HECVAT (December 2026)\nAccessibility (VPAT/ACR)\n[Anthropic] VPAT - Accessibility Conformance Report (ACR) - Claude Enterprise Android app\n[Anthropic] VPAT - Accessibility Conformance Report (ACR) - Claude Enterprise iOS app\n[Anthropic] VPAT - Accessibility Conformance Report (ACR) - Claude Code CLI\n[Anthropic] VPAT - Accessibility Conformance Re",
+        "interactive_elements": [
+          {
+            "ref": 0,
+            "role": "link",
+            "text": "Skip to navigation",
+            "href": "#trust-center-navigation"
+          },
+          {
+            "ref": 1,
+            "role": "link",
+            "text": "Skip to main content",
+            "href": "#trust-center-main-content"
+          },
+          {
+            "ref": 2,
+            "role": "link",
+            "text": "",
+            "href": "https://www.anthropic.com"
+          },
+          {
+            "ref": 3,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 4,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 5,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 6,
+            "role": "link",
+            "text": "Privacy Policy",
+            "href": "https://console.anthropic.com/legal/privacy"
+          },
+          {
+            "ref": 7,
+            "role": "button",
+            "text": "Product"
+          },
+          {
+            "ref": 8,
+            "role": "link",
+            "text": "Overview",
+            "href": "/"
+          },
+          {
+            "ref": 9,
+            "role": "link",
+            "text": "Resources",
+            "href": "/resources"
+          },
+          {
+            "ref": 10,
+            "role": "link",
+            "text": "Subprocessors",
+            "href": "/subprocessors"
+          },
+          {
+            "ref": 11,
+            "role": "link",
+            "text": "FAQ",
+            "href": "/faq"
+          },
+          {
+            "ref": 12,
+            "role": "link",
+            "text": "Updates",
+            "href": "/updates"
+          },
+          {
+            "ref": 13,
+            "role": "link",
+            "text": "Claude via Anthropic's API",
+            "href": "https://www.anthropic.com/api"
+          },
+          {
+            "ref": 14,
+            "role": "link",
+            "text": "Claude Enterprise",
+            "href": "https://www.anthropic.com/enterprise"
+          },
+          {
+            "ref": 15,
+            "role": "link",
+            "text": "Claude Team",
+            "href": "https://www.anthropic.com/team"
+          },
+          {
+            "ref": 16,
+            "role": "link",
+            "text": "Claude in Amazon Bedrock",
+            "href": "https://www.anthropic.com/amazon-bedrock"
+          },
+          {
+            "ref": 17,
+            "role": "link",
+            "text": "Claude Platform on AWS",
+            "href": "https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws"
+          },
+          {
+            "ref": 18,
+            "role": "link",
+            "text": "Claude Models on Google Cloud (Google Managed)",
+            "href": "https://www.anthropic.com/news/google-vertex-general-availability"
+          },
+          {
+            "ref": 19,
+            "role": "link",
+            "text": "Claude Models on Google Cloud (Anthropic Managed)",
+            "href": "https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed"
+          },
+          {
+            "ref": 20,
+            "role": "link",
+            "text": "Claude in Microsoft Foundry, hosted on Anthropic",
+            "href": "https://ai.azure.com/catalog/publishers/anthropic"
+          },
+          {
+            "ref": 21,
+            "role": "link",
+            "text": "Claude in Microsoft Foundry, hosted on Azure",
+            "href": "https://ai.azure.com/catalog/publishers/anthropic"
+          },
+          {
+            "ref": 22,
+            "role": "link",
+            "text": "Claude for Government",
+            "href": "https://marketplace.fedramp.gov/products/FR2315464863#:~:text=last%2090%20days-,Claude%20for%20Government%20(C4G),-Descope"
+          },
+          {
+            "ref": 23,
+            "role": "link",
+            "text": "Claude on Amazon Bedrock in AWS GovCloud",
+            "href": "https://www.anthropic.com/news/claude-in-amazon-bedrock-fedramp-high"
+          },
+          {
+            "ref": 24,
+            "role": "link",
+            "text": "Claude on Google Vertex AI in Google Assured Workloads",
+            "href": "https://www.anthropic.com/news/claude-on-google-cloud-fedramp-high"
+          },
+          {
+            "ref": 25,
+            "role": "link",
+            "text": "View all",
+            "href": "/resources"
+          },
+          {
+            "ref": 26,
+            "role": "link",
+            "text": "[Anthropic] 2026 SOC 2 Type 2 and CSA STAR L2 Report",
+            "href": "/?requestAccessOpen=true&requestedResources=691cc8ad11d2484a23ff3110"
+          },
+          {
+            "ref": 27,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 28,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 29,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 30,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 31,
+            "role": "link",
+            "text": "[Anthropic] - ISO Statement of Applicability",
+            "href": "/?requestAccessOpen=true&requestedResources=6784c0aeb8d930daf2db57ab"
+          },
+          {
+            "ref": 32,
+            "role": "link",
+            "text": "[Anthropic] 2026 HIPAA Compliance Assessment - Type 1 Report.pdf",
+            "href": "/?requestAccessOpen=true&requestedResources=691cc8a485ad28379cc1821d"
+          },
+          {
+            "ref": 33,
+            "role": "link",
+            "text": "[Anthropic] HIPAA-Ready Offering Implementation Guide",
+            "href": "/?requestAccessOpen=true&requestedResources=6a2c24d3d754170feb3ab4ed"
+          },
+          {
+            "ref": 34,
+            "role": "link",
+            "text": "[Anthropic] Business Associate Addendum",
+            "href": "/?requestAccessOpen=true&requestedResources=6aee59597de9491af014d5a2"
+          },
+          {
+            "ref": 35,
+            "role": "link",
+            "text": "[Anthropic] 2026 NIST 800-171r3 Attestation Letter",
+            "href": "/?requestAccessOpen=true&requestedResources=698639a976c52f2dc7be2694"
+          },
+          {
+            "ref": 36,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 37,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 38,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 39,
+            "role": "link",
+            "text": "Claude for Government (C4G) PFCS-SS FedRAMP High Authorization Package",
+            "href": "https://marketplace.fedramp.gov/products/FR2315464863"
+          },
+          {
+            "ref": 40,
+            "role": "link",
+            "text": "View 1 more",
+            "href": "/resources#6af2192694007c2ee3988f87"
+          },
+          {
+            "ref": 41,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 42,
+            "role": "link",
+            "text": "[Anthropic] - SIG Lite (December 2026)",
+            "href": "/?requestAccessOpen=true&requestedResources=67f01b785e3d5666131e7364"
+          },
+          {
+            "ref": 43,
+            "role": "link",
+            "text": "[Anthropic] - CAIQ Full (December 2026)",
+            "href": "/?requestAccessOpen=true&requestedResources=67f01ae06cd945e04a4835e6"
+          },
+          {
+            "ref": 44,
+            "role": "link",
+            "text": "[Anthropic] - VSA Core (December 2026)",
+            "href": "/?requestAccessOpen=true&requestedResources=67f01ae1d56b57147aab8659"
+          },
+          {
+            "ref": 45,
+            "role": "link",
+            "text": "[Anthropic] - HECVAT (December 2026)",
+            "href": "/?requestAccessOpen=true&requestedResources=687c0fd7dd0a05760c35f887"
+          },
+          {
+            "ref": 46,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 47,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 48,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 49,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 50,
+            "role": "link",
+            "text": "View 3 more",
+            "href": "/resources#6b1d9051bd7a8d68bd8c0673"
+          },
+          {
+            "ref": 51,
+            "role": "link",
+            "text": "[Anthropic] - Infrastructure Diagram - April 2025",
+            "href": "/?requestAccessOpen=true&requestedResources=67f01c912f731f71a767d963"
+          },
+          {
+            "ref": 52,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 53,
+            "role": "link",
+            "text": "Global Code of Conduct",
+            "href": "/?requestAccessOpen=true&requestedResources=685d70b5a21befa016ad8e76"
+          },
+          {
+            "ref": 54,
+            "role": "link",
+            "text": "Global Vendor Code of Conduct",
+            "href": "/?requestAccessOpen=true&requestedResources=685d70d2c011fa1981c55544"
+          },
+          {
+            "ref": 55,
+            "role": "link",
+            "text": "Claude Artifacts Security Overview",
+            "href": "/?requestAccessOpen=true&requestedResources=6b242ba7be253ab9cd8aae3c"
+          },
+          {
+            "ref": 56,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 57,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 58,
+            "role": "link",
+            "text": "[Anthropic] CMEK - Cryptographic Design Whitepaper",
+            "href": "/?requestAccessOpen=true&requestedResources=6a1e060f6b6b0985cf68d66e"
+          },
+          {
+            "ref": 59,
+            "role": "link",
+            "text": "View 11 more",
+            "href": "/resources#6af2192694007c2ee3988f9a"
+          },
+          {
+            "ref": 60,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 61,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 62,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 63,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 64,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 65,
+            "role": "link",
+            "text": "View 9 more",
+            "href": "/resources#6af2192694007c2ee3988fab"
+          },
+          {
+            "ref": 66,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 67,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 68,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 69,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 70,
+            "role": "link",
+            "text": "View 10 more",
+            "href": "/resources#6af2192694007c2ee3988fb7"
+          },
+          {
+            "ref": 71,
+            "role": "link",
+            "text": "[Anthropic] 2026 Annual Penetration Test Summary",
+            "href": "/?requestAccessOpen=true&requestedResources=6b2b0366240cd5cfb68cf651"
+          },
+          {
+            "ref": 72,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 73,
+            "role": "link",
+            "text": "[Anthropic] Data Processing Addendum",
+            "href": "https://www.anthropic.com/legal/data-processing-addendum"
+          },
+          {
+            "ref": 74,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 75,
+            "role": "link",
+            "text": "[Anthropic] COI - General Liability, Auto, Umbrella, & WC - 2026-2027",
+            "href": "/?requestAccessOpen=true&requestedResources=69f3c65ea0434903cd96dec5"
+          },
+          {
+            "ref": 76,
+            "role": "link",
+            "text": "View 2 more",
+            "href": "/resources#6af2192694007c2ee3988fc4"
+          },
+          {
+            "ref": 77,
+            "role": "link",
+            "text": "View all",
+            "href": "/subprocessors"
+          },
+          {
+            "ref": 78,
+            "role": "link",
+            "text": "View all",
+            "href": "/faq"
+          },
+          {
+            "ref": 79,
+            "role": "button",
+            "text": "Will you be using our Claude for Work conversations to train your generative models?"
+          },
+          {
+            "ref": 80,
+            "role": "button",
+            "text": "Is Anthropic willing to sign a BAA?"
+          },
+          {
+            "ref": 81,
+            "role": "button",
+            "text": "I found a security bug. How can I let you know?"
+          },
+          {
+            "ref": 82,
+            "role": "link",
+            "text": "View all",
+            "href": "/updates"
+          },
+          {
+            "ref": 83,
+            "role": "link",
+            "text": "trust.anthropic.com/resources",
+            "href": "https://trust.anthropic.com/resources"
+          },
+          {
+            "ref": 84,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 85,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 86,
+            "role": "link",
+            "text": "trust.anthropic.com/resources",
+            "href": "http://trust.anthropic.com/resources"
+          },
+          {
+            "ref": 87,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 88,
+            "role": "link",
+            "text": "Anthropic Trust Center",
+            "href": "https://trust.anthropic.com/subprocessors"
+          },
+          {
+            "ref": 89,
+            "role": "button",
+            "text": ""
+          },
+          {
+            "ref": 90,
+            "role": "link",
+            "text": "",
+            "href": "https://www.vanta.com/products/trust-center?utm_campaign=powered_by_vanta&utm_source=trust-center&utm_medium=product"
+          }
+        ],
+        "dialogs_since_last_step": []
+      },
+      "tool_name": "finish_success",
+      "tool_input": {
+        "summary": "Read the compliance table on the Anthropic Trust Center overview page for the 'Claude via Anthropic's API' row.",
+        "outputs": {
+          "product": "Claude via Anthropic's API",
+          "certifications_achieved": [
+            "SOC 2 Type 2",
+            "ISO 27001",
+            "ISO 27018",
+            "ISO 27701",
+            "ISO 42001",
+            "CSA Star",
+            "HIPAA",
+            "NIST 800-171"
+          ],
+          "not_applicable": [
+            "FedRAMP High",
+            "DoD IL4/IL5"
+          ]
+        }
+      },
+      "assistant_text": null,
+      "action_error": null,
+      "at": "2026-12-30T22:35:31.550175+00:00",
+      "screenshot": "screenshots/step_001.png",
+      "locator_chain": null,
+      "actor": "agent"
+    }
+  ],
+  "routing": null,
+  "usage": [
+    {
+      "at": "2026-12-30T22:35:31Z",
+      "call_site": "discovery",
+      "model": "claude-sonnet-5",
+      "input_tokens": 9019,
+      "output_tokens": 226,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "web_search_requests": 0,
+      "estimated_cost_usd": 0.020297999999999997
+    }
+  ]
+}
